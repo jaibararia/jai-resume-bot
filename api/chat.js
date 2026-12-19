@@ -3,7 +3,13 @@ import { GoogleGenAI } from "@google/genai";
 import { resumeText } from "../lib/resume.js";
 import { builtInAnswer } from "../lib/answers.js";
 
-const MODEL = process.env.GEMINI_MODEL || "gemini-3.8-flash";
+// Tried in order. The first is the fastest; the second is the backup if it fails or is too slow.
+const MODELS = [
+  { model: "gemini-3.5-flash-lite", thinking: "minimal", timeout: 10_000 },
+  { model: "gemini-3.8-flash", thinking: "low", timeout: 15_000 },
+];
+export const config = { maxDuration: 60 };
+
 const MAX_LENGTH = 500;
 const PER_MINUTE = 10;
 
@@ -28,6 +34,31 @@ function tooMany(ip) {
   return recent.length > PER_MINUTE;
 }
 
+async function askGemini({ model, thinking, timeout }, input) {
+  const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+  let timer;
+  try {
+    const result = await Promise.race([
+      ai.interactions.create(
+        {
+          model,
+          system_instruction: rules,
+          input,
+          store: false,
+          generation_config: { thinking_level: thinking },
+        },
+        { maxRetries: 0, timeout }, // No hidden retries, so the log shows the real error.
+      ),
+      new Promise((_, reject) => {
+        timer = setTimeout(() => reject(new Error("timed out")), timeout + 500);
+      }),
+    ]);
+    return result.output_text?.trim();
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export default async function handler(req, res) {
   if (req.method !== "POST") return res.status(405).json({ error: "Use POST." });
 
@@ -46,26 +77,16 @@ export default async function handler(req, res) {
     .map((m) => `${m.from === "bot" ? "Assistant" : "Recruiter"}: ${m.text.slice(0, MAX_LENGTH)}`)
     .join("\n");
 
-  let timer;
-  try {
-    const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
-    const result = await Promise.race([
-      ai.interactions.create({
-        model: MODEL,
-        system_instruction: rules,
-        input: `${earlier ? `${earlier}\n` : ""}Recruiter: ${message}`,
-        store: false,
-      }),
-      new Promise((_, reject) => {
-        timer = setTimeout(() => reject(new Error("Gemini timed out")), 9000);
-      }),
-    ]);
-    const reply = result.output_text?.trim();
-    return res.status(200).json(reply ? { reply, sources: fallback.sources } : fallback);
-  } catch (err) {
-    console.error("Gemini request failed:", err?.message);
-    return res.status(200).json(fallback);
-  } finally {
-    clearTimeout(timer);
+  const input = `${earlier ? `${earlier}\n` : ""}Recruiter: ${message}`;
+  for (const option of MODELS) {
+    const started = Date.now();
+    try {
+      const reply = await askGemini(option, input);
+      if (reply) return res.status(200).json({ reply, sources: fallback.sources });
+      console.error(`Gemini request failed: ${option.model} sent an empty reply`);
+    } catch (err) {
+      console.error(`Gemini request failed: ${option.model} after ${Date.now() - started} ms: ${err?.message}`);
+    }
   }
+  return res.status(200).json(fallback);
 }
