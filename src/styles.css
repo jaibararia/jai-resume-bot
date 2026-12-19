@@ -1,0 +1,70 @@
+:root {
+  --ink: #12263a;
+  --blue: #173f66;
+  --desk: #c9d9e6;
+  --paper: #ffffff;
+  --marker: #ffe066;
+  --quiet: #4a6075;
+  color: var(--ink);
+  background: var(--desk);
+  font: 400 16px/1.5 "Schibsted Grotesk Variable", system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+body, h1, h2, p, ul { margin: 0; }
+ul { padding: 0; list-style: none; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+.page { max-width: 1280px; margin: 0 auto; padding: 20px 16px 32px; }
+header { display: flex; flex-wrap: wrap; gap: 16px 32px; align-items: end; justify-content: space-between; margin-bottom: 20px; }
+h1 { font-size: clamp(2.25rem, 5vw, 3.5rem); font-weight: 800; line-height: 1; letter-spacing: -0.035em; color: var(--blue); }
+header p { margin-top: 8px; max-width: 60ch; }
+nav { display: flex; flex-wrap: wrap; gap: 8px; }
+nav a { padding: 10px 16px; border: 1.5px solid var(--blue); border-radius: 4px; color: var(--blue); font-weight: 600; text-decoration: none; }
+nav a:hover { background: #b7cbdb; }
+nav a.primary { background: var(--blue); color: #fff; }
+nav a.primary:hover { background: #0e2c49; }
+
+main { display: grid; gap: 24px; }
+.chat { display: flex; flex-direction: column; min-height: 0; height: 68dvh; min-height: 420px; }
+.log { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 16px; padding: 4px 4px 16px; }
+.msg { max-width: 34rem; }
+.msg p { white-space: pre-line; overflow-wrap: anywhere; }
+.msg.bot { align-self: flex-start; margin-right: 24px; }
+.msg.bot p { font-size: 1.125rem; }
+.msg.you { align-self: flex-end; margin-left: 48px; padding: 10px 16px; background: var(--blue); color: #fff; border-radius: 16px 16px 2px 16px; }
+.source { margin-top: 8px; padding: 4px 10px; border: 0; border-radius: 2px; background: var(--marker); font-size: 0.9375rem; font-weight: 600; }
+.source:hover { background: #ffd333; }
+.waiting { color: var(--quiet); }
+.suggestions { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin-top: auto; }
+.suggestions button { padding: 10px 14px; text-align: left; background: transparent; border: 1.5px solid var(--blue); border-radius: 16px 16px 2px 16px; color: var(--blue); font-weight: 500; }
+.suggestions button:hover { background: #b7cbdb; }
+
+form { display: flex; gap: 8px; padding: 6px; background: var(--paper); border-radius: 6px; }
+form:focus-within { outline: 3px solid var(--blue); outline-offset: 1px; }
+form input { flex: 1; min-width: 0; padding: 10px 12px; border: 0; background: none; outline: none; }
+form input:focus-visible { outline: none; }
+form input::placeholder { color: var(--quiet); opacity: 1; }
+form button { padding: 10px 22px; border: 0; border-radius: 4px; background: var(--blue); color: #fff; font-weight: 600; }
+form button:disabled { background: #dde5ec; color: var(--quiet); cursor: default; }
+.note { margin-top: 8px; font-size: 0.875rem; color: #34495d; }
+
+.sheet { background: var(--paper); padding: 28px 24px; }
+.sheet article + article { margin-top: 26px; }
+.sheet h2 { font-size: 1.1875rem; font-weight: 700; line-height: 1.25; color: var(--blue); }
+.meta { margin-top: 2px; color: var(--quiet); font-size: 0.9375rem; }
+.sheet li { margin-top: 8px; max-width: 68ch; }
+.line { background: linear-gradient(var(--marker), var(--marker)) no-repeat 0 60% / 0 88%; box-decoration-break: slice; padding: 1px 2px; margin-left: -2px; }
+.line.marked { background-size: 100% 88%; transition: background-size 0.7s ease-out; }
+
+@media (min-width: 900px) {
+  .page { height: 100dvh; min-height: 560px; display: flex; flex-direction: column; padding: 28px 40px 0; }
+  main { flex: 1; min-height: 0; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 48px; }
+  .chat { height: auto; min-height: 0; padding-bottom: 20px; }
+  .sheet { overflow-y: auto; padding: 40px 44px 64px; box-shadow: 0 0 0 1px #b1c5d5; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .line.marked { transition: none; }
+}
